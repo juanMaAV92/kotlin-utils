@@ -1,42 +1,45 @@
 package com.juanmaav.platform.flow
 
 import com.juanmaav.platform.context.FlowContext
-import io.smallrye.mutiny.Uni
-import org.jboss.logging.Logger
+import kotlinx.coroutines.withTimeout
+import org.slf4j.Logger
 
 class FlowEngine<T : FlowContext>(private val logger: Logger) {
-    fun run(context: T, steps: List<Step<T>>): Uni<T> {
+    suspend fun run(
+        context: T,
+        steps: List<Step<T>>,
+    ): T {
         val executedSteps = mutableListOf<Step<T>>()
-        var chain = Uni.createFrom().item(context)
 
-        steps.forEach { step ->
-            chain = chain.onItem().transformToUni { ctx ->
+        try {
+            var currentContext = context
+            for (step in steps) {
                 logger.debug("Executing step: ${step::class.simpleName}")
-                step.execute(ctx)
-                    .ifNoItem().after(step.timeout).failWith { 
-                        Exception("Step ${step::class.simpleName} timed out after ${step.timeout}") 
+                executedSteps.add(step)
+                currentContext =
+                    withTimeout(step.timeout.toMillis()) {
+                        step.execute(currentContext)
                     }
-                    .onItem().invoke { _ -> executedSteps.add(step) }
             }
-        }
-
-        return chain.onFailure().recoverWithUni { failure ->
-            logger.error("Flow failed: ${failure.message}. Starting compensation.")
+            return currentContext
+        } catch (e: Exception) {
+            logger.error("Flow failed: ${e.message}. Starting compensation.")
             compensate(context, executedSteps.reversed())
-                .onItem().transformToUni { _ -> Uni.createFrom().failure<T>(failure) }
+            throw e
         }
     }
 
-    private fun compensate(context: T, steps: List<Step<T>>): Uni<Void> {
-        if (steps.isEmpty()) return Uni.createFrom().voidItem()
-        var chain = Uni.createFrom().voidItem()
-        steps.forEach { step ->
-            chain = chain.onItem().transformToUni { _ ->
+    private suspend fun compensate(
+        context: T,
+        steps: List<Step<T>>,
+    ) {
+        for (step in steps) {
+            try {
                 logger.debug("Compensating step: ${step::class.simpleName}")
                 step.onFailure(context)
-                    .onFailure().recoverWithUni(Uni.createFrom().voidItem())
+            } catch (e: Exception) {
+                logger.warn("Compensation failed for ${step::class.simpleName}: ${e.message}")
             }
         }
-        return chain
     }
 }
