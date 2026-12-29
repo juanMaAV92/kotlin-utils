@@ -8,7 +8,7 @@ plugins {
 
 group = "com.juanmaav"
 // CI passes -PreleaseVersion derived from the git tag; local builds use the fallback
-version = providers.gradleProperty("releaseVersion").getOrElse("0.3.0")
+version = providers.gradleProperty("releaseVersion").getOrElse("0.3.1")
 
 kotlin {
     explicitApi()

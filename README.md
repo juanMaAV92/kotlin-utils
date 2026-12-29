@@ -25,7 +25,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.juanmaav:kotlin-utils:0.3.0")
+    implementation("com.juanmaav:kotlin-utils:0.3.1")
 
     // la librería escribe los logs con slf4j: elige un backend
     implementation("ch.qos.logback:logback-classic:1.5.18")
@@ -85,6 +85,42 @@ Si la que lanza es `accounts.create`, solo corre el `undo` de `create_remote_acc
 | `step` | `name` | obligatorio | Nombre del paso |
 | | `undo` | `null` | Compensación. Recibe el resultado del paso, o `null` si el paso falló |
 | | `action` | obligatorio | El trabajo del paso |
+| `step` | `step` | obligatorio | El paso como clase: `Step`, o `UndoableStep` si tiene `undo` |
+| | `input` | obligatorio | Lo que recibe `run`, y `undo` si algo falla |
+
+### Pasos en clases
+
+Cuando un paso tiene dependencias o lógica propia, va en su clase. `run` hace el trabajo y `undo` lo revierte. Si no hay nada que revertir, implementa `Step` y no tiene `undo`.
+
+```kotlin
+import com.juanmaav.platform.saga.Step
+import com.juanmaav.platform.saga.UndoableStep
+import com.juanmaav.platform.saga.saga
+
+class CheckStock(private val stock: StockClient) : Step<Order, Unit> {
+    override val name = "check_stock"
+
+    override fun run(input: Order) = stock.check(input.items)
+}
+
+class ReserveStock(private val stock: StockClient) : UndoableStep<Order, Reservation> {
+    override val name = "reserve_stock"
+
+    override fun run(input: Order): Reservation = stock.reserve(input.id, input.items)
+
+    // Por el id del pedido y no por la reserva: `output` es null si `run` falló.
+    override fun undo(input: Order, output: Reservation?) = stock.release(input.id)
+}
+
+fun placeOrder(order: Order): Receipt =
+    saga("place_order", logger) {
+        step(checkStock, order)
+        val reservation = step(reserveStock, order)
+        step(charge, Charge(order, reservation))
+    }
+```
+
+Los pasos corren en el orden en que están escritos: llamar a `step` ya ejecuta el paso. Los que no dependen entre sí pueden ir juntos en [`Parallel`](#parallel): `parallel.both({ step(a, x) }, { step(b, y) })`.
 
 Límites:
 

@@ -88,6 +88,15 @@ public interface SagaScope {
         undo: ((T?) -> Unit)? = null,
         action: () -> T,
     ): T
+
+    /** Runs [step] with [input] and returns its output. If it is an [UndoableStep], its undo is registered too. */
+    public fun <I, O> step(
+        step: Step<I, O>,
+        input: I,
+    ): O {
+        val undo = (step as? UndoableStep<I, O>)?.let { undoable -> { output: O? -> undoable.undo(input, output) } }
+        return step(step.name, undo) { step.run(input) }
+    }
 }
 
 private class DefaultSagaScope(

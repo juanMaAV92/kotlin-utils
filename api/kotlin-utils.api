@@ -201,12 +201,19 @@ public final class com/juanmaav/platform/saga/SagaKt {
 }
 
 public abstract interface class com/juanmaav/platform/saga/SagaScope {
+	public fun step (Lcom/juanmaav/platform/saga/Step;Ljava/lang/Object;)Ljava/lang/Object;
 	public abstract fun step (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public static synthetic fun step$default (Lcom/juanmaav/platform/saga/SagaScope;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/juanmaav/platform/saga/SagaScope$DefaultImpls {
+	public static fun step (Lcom/juanmaav/platform/saga/SagaScope;Lcom/juanmaav/platform/saga/Step;Ljava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun step$default (Lcom/juanmaav/platform/saga/SagaScope;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class com/juanmaav/platform/saga/Step {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun run (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class com/juanmaav/platform/saga/StepObserver {
@@ -216,6 +223,10 @@ public abstract interface class com/juanmaav/platform/saga/StepObserver {
 
 public final class com/juanmaav/platform/saga/StepObserver$Companion {
 	public final fun getNONE ()Lcom/juanmaav/platform/saga/StepObserver;
+}
+
+public abstract interface class com/juanmaav/platform/saga/UndoableStep : com/juanmaav/platform/saga/Step {
+	public abstract fun undo (Ljava/lang/Object;Ljava/lang/Object;)V
 }
 
 public final class com/juanmaav/platform/validation/ValidationBuilder {

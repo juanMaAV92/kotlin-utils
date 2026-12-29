@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+### Nuevo
+- `Step` y `UndoableStep`: pasos de una saga como clases, con entrada y salida tipadas. Se ejecutan con `step(paso, entrada)` y se pueden mezclar con los de lambda. Un `Step` sin `undo` no deja un `undo` en la traza.
+
 ## 0.3.0
 
 Cambios desde 0.2.0. La librería deja las coroutines: código bloqueante sobre hilos virtuales.
