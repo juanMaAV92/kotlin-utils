@@ -1,12 +1,17 @@
 package com.juanmaav.platform.validation
 
+import com.juanmaav.platform.exception.ErrorKind
 import com.juanmaav.platform.exception.PlatformException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ValidationTest {
-    data class User(val name: String, val age: Int, val email: String)
+    data class User(
+        val name: String,
+        val age: Int,
+        val email: String,
+    )
 
     @Test
     fun `should collect multiple validation errors`() {
@@ -38,5 +43,14 @@ class ValidationTest {
             check(value.name.isNotBlank()) { "Name is required" }
             check(value.age >= 18) { "User must be at least 18" }
         }
+    }
+
+    @Test
+    fun `validation failure has VALIDATION kind`() {
+        val ex =
+            assertFailsWith<PlatformException> {
+                validate("") { check(value.isNotBlank()) { "required" } }
+            }
+        assertEquals(ErrorKind.VALIDATION, ex.kind)
     }
 }

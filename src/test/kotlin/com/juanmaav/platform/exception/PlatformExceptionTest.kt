@@ -19,4 +19,38 @@ class PlatformExceptionTest {
         assertEquals(404, ex.httpStatus)
         assertEquals("NOT_FOUND", ex.code)
     }
+
+    @Test
+    fun `PlatformException defaults to INTERNAL kind`() {
+        assertEquals(ErrorKind.INTERNAL, PlatformException("ERR", "boom").kind)
+    }
+
+    @Test
+    fun `PlatformException keeps an explicit kind`() {
+        val ex = PlatformException("USER_NOT_FOUND", listOf("missing"), kind = ErrorKind.NOT_FOUND)
+        assertEquals(ErrorKind.NOT_FOUND, ex.kind)
+    }
+
+    @Test
+    fun `HttpException derives kind from status`() {
+        assertEquals(ErrorKind.VALIDATION, HttpException("BAD", "bad", 400).kind)
+        assertEquals(ErrorKind.VALIDATION, HttpException("BAD", "bad", 422).kind)
+        assertEquals(ErrorKind.UNAUTHORIZED, HttpException("X", "x", 401).kind)
+        assertEquals(ErrorKind.FORBIDDEN, HttpException("X", "x", 403).kind)
+        assertEquals(ErrorKind.NOT_FOUND, HttpException("X", "x", 404).kind)
+        assertEquals(ErrorKind.CONFLICT, HttpException("X", "x", 409).kind)
+        assertEquals(ErrorKind.TIMEOUT, HttpException("X", "x", 408).kind)
+        assertEquals(ErrorKind.TIMEOUT, HttpException("X", "x", 504).kind)
+        assertEquals(ErrorKind.UNAVAILABLE, HttpException("X", "x", 429).kind)
+        assertEquals(ErrorKind.UNAVAILABLE, HttpException("X", "x", 502).kind)
+        assertEquals(ErrorKind.UNAVAILABLE, HttpException("X", "x", 503).kind)
+        assertEquals(ErrorKind.INTERNAL, HttpException("X", "x", 500).kind)
+        assertEquals(ErrorKind.INTERNAL, HttpException("X", "x", 418).kind)
+    }
+
+    @Test
+    fun `Forbidden and Unauthorized carry their kinds`() {
+        assertEquals(ErrorKind.FORBIDDEN, ForbiddenException().kind)
+        assertEquals(ErrorKind.UNAUTHORIZED, UnauthorizedException().kind)
+    }
 }

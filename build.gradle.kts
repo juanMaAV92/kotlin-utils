@@ -1,13 +1,14 @@
 plugins {
-    kotlin("jvm") version "2.2.21"
+    kotlin("jvm") version "2.4.10"
     id("maven-publish")
     `java-library`
-    id("org.jlleitschuh.gradle.ktlint") version "12.1.2"
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.17.0"
 }
 
 group = "com.juanmaav"
 // CI passes -PreleaseVersion derived from the git tag; local builds use the fallback
-version = providers.gradleProperty("releaseVersion").getOrElse("0.2.0")
+version = providers.gradleProperty("releaseVersion").getOrElse("0.3.0")
 
 kotlin {
     explicitApi()
@@ -18,21 +19,29 @@ repositories {
 }
 
 dependencies {
-    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("org.slf4j:slf4j-api:2.0.17")
 
     testImplementation(kotlin("test"))
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    testRuntimeOnly("org.slf4j:slf4j-nop:2.0.17")
+}
+
+// BCV 0.17.0 ships ASM 9.6, which cannot read Java 25 classes; drop once BCV brings ASM 9.8 or newer.
+configurations.matching { it.name.startsWith("bcv-rt-jvm-cp") }.configureEach {
+    resolutionStrategy {
+        force("org.ow2.asm:asm:9.8", "org.ow2.asm:asm-tree:9.8")
+    }
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
     }
 }
 

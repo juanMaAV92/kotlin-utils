@@ -1,9 +1,12 @@
 package com.juanmaav.platform.validation
 
+import com.juanmaav.platform.exception.ErrorKind
 import com.juanmaav.platform.exception.PlatformException
 
 /** Accumulates failed [check]s instead of failing fast. */
-public class ValidationBuilder<T>(public val value: T) {
+public class ValidationBuilder<T>(
+    public val value: T,
+) {
     private val errors = mutableListOf<String>()
 
     public fun check(
@@ -33,6 +36,7 @@ public fun <T> validate(
         throw PlatformException(
             code = "VALIDATION_FAILED",
             messages = errors,
+            kind = ErrorKind.VALIDATION,
             details = mapOf("target" to (value?.let { it::class.simpleName } ?: "null")),
         )
     }

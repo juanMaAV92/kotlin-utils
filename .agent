@@ -1,13 +1,13 @@
 # Agent Rules
 
 ## Do
-- Use `suspend fun` for all async APIs.
-- Use `kotlinx-coroutines` for concurrency (`withTimeout`, `async`, `coroutineScope`).
+- Write blocking APIs, meant to run on virtual threads.
+- Use `Parallel` for concurrency.
 - Use the lib's own `StructuredLogger` and `PlatformException`/`HttpException` inside all internal packages. Eat your own dog food.
 - Use manual JSON serialization (StringBuilder). No Jackson, no Gson.
 - Make integrations pluggable via interfaces or lambdas (e.g. `TraceProvider`).
-- Follow existing package convention: `com.juanmaav.platform.{module}`. Current modules: `flow`, `context`, `exception`, `logger`, `retry`.
-- Write tests with `kotlinx-coroutines-test` and `kotlin-test`.
+- Follow existing package convention: `com.juanmaav.platform.{module}`. Current modules: `concurrent`, `exception`, `logger`, `retry`, `saga`, `validation`.
+- Write tests with `kotlin-test`.
 - Run ktlint before committing.
 
 ## Don't

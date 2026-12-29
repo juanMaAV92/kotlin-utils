@@ -1,74 +1,36 @@
 # Retry
 
-Retry con exponential backoff para operaciones que pueden fallar de forma transitoria. Una `suspend fun` — no pierde contexto de coroutines ni telemetria.
+Uso, parámetros y límites: [README principal](../../../../../../../README.md#retry).
 
-## Uso basico
+## Qué se reintenta por defecto
 
-```kotlin
-// Defaults: 3 intentos, 100ms inicial, factor 2x
-val invoice = retry {
-    dianClient.sendInvoice(data)
-}
-```
+Lo decide `isTransient`:
 
-## Configuracion
-
-```kotlin
-val ticket = retry(
-    maxAttempts = 5,
-    initialDelay = 2.seconds,
-    factor = 3.0,
-    maxDelay = 30.seconds,
-    logger = logger,
-) {
-    cloudBackend.renewLicense(deviceId)
-}
-```
-
-## Parametros
-
-| Parametro | Default | Descripcion |
-|---|---|---|
-| `maxAttempts` | 3 | Numero maximo de intentos |
-| `initialDelay` | 100ms | Espera antes del primer reintento |
-| `factor` | 2.0 | Multiplicador de backoff (100ms → 200ms → 400ms) |
-| `maxDelay` | 10s | Tope maximo de espera entre reintentos |
-| `logger` | null | Si se pasa, loggea cada reintento con `StructuredLogger` |
-| `retryIf` | `isTransient` | Lambda que decide si el error es retriable |
-
-## Que reintenta por defecto
-
-Solo errores transitorios:
-
-| Error | Reintenta |
+| Error | Se reintenta |
 |---|---|
-| `SocketTimeoutException` | si |
-| `ConnectException` | si |
-| `IOException` | si |
-| `HttpException` 408, 429, 500, 502, 503, 504 | si |
-| `HttpException` 400, 401, 403, 404 | no |
-| `PlatformException` | no |
-| `CancellationException` (coroutines) | nunca — se relanza inmediato |
-| Cualquier otro | no |
+| `IOException` (incluye `SocketTimeoutException` y `ConnectException`) | sí |
+| `HttpException` 408, 429, 502, 503, 504 | sí |
+| `HttpException` con otro status, incluidos 400, 401, 403, 404 y 500 | no |
+| `PlatformException` y cualquier otra excepción | no |
+| `InterruptedException` | nunca, sea cual sea `retryIf` |
+| `Error` | nunca, sea cual sea `retryIf` |
 
-## Override del criterio
+El 500 queda fuera porque la operación pudo haberse aplicado. Para una operación idempotente:
 
 ```kotlin
-// Solo reintentar rate limiting
-retry(retryIf = { it is HttpException && it.httpStatus == 429 }) {
-    externalApi.call()
-}
+import com.juanmaav.platform.exception.HttpException
+import com.juanmaav.platform.retry.isTransient
+import com.juanmaav.platform.retry.retry
 
-// Reintentar errores de DB
-retry(retryIf = { it is SQLException }) {
-    database.query(sql)
-}
+val user = retry(retryIf = { isTransient(it) || (it is HttpException && it.httpStatus == 500) }) { users.find(id) }
 ```
 
-## Log output
+## Interrupciones
 
-Si pasas un `logger`, cada reintento genera:
+- Una `InterruptedException`, del bloque o de la espera, sale de inmediato.
+- Si toca reintentar y el hilo está interrumpido, antes o después de la espera (p. ej. un cliente convirtió la interrupción en un error de I/O y dejó la marca), se lanza `InterruptedException` con ese error como `suppressed`.
+- Si no tocaba reintentar (error no reintentable o último intento), sale el error original.
 
-```json
-{"level":"WARN","step":"retry","message":"Attempt 1/3 failed, retrying in 100ms","attempt":1,"max_attempts":3,"delay_ms":100,"error_type":"SocketTimeoutException","error_message":"Connect timed out"}
-```
+## Log
+
+Con `logger`, cada reintento escribe una línea `warn` con `step = "retry"`, el mensaje `Attempt 1/3 failed, retrying in <espera>` y los atributos `attempt`, `max_attempts`, `delay_ms`, `error_type` y `error_message`. El último fallo no se registra: sale como excepción. Si el logger lanza, se ignora: no corta los reintentos.
