@@ -28,6 +28,8 @@ Antes de terminar: `./gradlew ktlintFormat build`. Si cambiaste la API pública,
 
 ## Logs
 
+- El JSON se arma a mano, sin Jackson ni Gson.
+- Fuera de `JsonStructuredLogger`, ninguna clase crea su logger: recibe un `StructuredLogger` por constructor o parámetro.
 - El contrato de línea (campos, enmascarado, tope de 15.000 bytes) lo leen colectores y consultas: cambiarlo rompe consumidores aunque la API no cambie.
 
 ## Pruebas y documentación
