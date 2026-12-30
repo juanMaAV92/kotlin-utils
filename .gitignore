@@ -8,3 +8,5 @@ bin/
 out/
 .vscode/
 .DS_Store
+.superpowers/
+.env
