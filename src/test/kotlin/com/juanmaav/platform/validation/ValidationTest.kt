@@ -31,7 +31,7 @@ class ValidationTest {
         assertEquals("Name is required", ex.messages[0])
         assertEquals("User must be at least 18", ex.messages[1])
         assertEquals("Email must be valid", ex.messages[2])
-        assertEquals("User", ex.details["target"])
+        assertEquals(emptyMap(), ex.details)
     }
 
     @Test

@@ -25,7 +25,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.juanmaav:kotlin-utils:0.3.1")
+    implementation("com.juanmaav:kotlin-utils:0.4.0")
 
     // la librería escribe los logs con slf4j: elige un backend
     implementation("ch.qos.logback:logback-classic:1.5.18")
@@ -218,18 +218,18 @@ fun findOrder(id: String): Order =
 val denied = ForbiddenException("Cannot delete admin users")
 val downstream = HttpException(code = "BILLING_DOWN", message = "Billing is down", httpStatus = 503)
 
-val body = denied.toErrorResponse() // code, messages, timestamp, details
+val body = denied.toErrorResponse() // code, messages y, si hay algo, details
 val httpBody = downstream.toHttpErrorResponse() // además, httpStatus
 ```
 
 | Tipo | Parámetros y defaults |
 |---|---|
-| `PlatformException` | `code`, `message` o `messages`, `kind = INTERNAL`, `cause = null`. Con `messages` acepta además `timestamp = Instant.now()` y `details = emptyMap()` |
+| `PlatformException` | `code`, `message` o `messages`, `kind = INTERNAL`, `cause = null`. Con `messages` acepta además `details = emptyMap()` |
 | `HttpException` | `code`, `message` o `messages`, `httpStatus = 500`, `cause = null`. Con `messages` acepta además `details = emptyMap()`. El `kind` sale del status |
 | `ForbiddenException` (403) | `message = "Insufficient permissions"`, `details = emptyMap()` |
 | `UnauthorizedException` (401) | `message = "Authentication required"`, `details = emptyMap()` |
 
-Límites: la librería define el formato del error, no lo serializa ni registra el handler de tu framework.
+Límites: la librería define el formato del error, no lo serializa ni registra el handler de tu framework. `details` es `null` cuando no hay nada: configura tu serializador para omitirlo.
 
 [Categorías, status HTTP y handler](src/main/kotlin/com/juanmaav/platform/exception/README.md)
 
@@ -251,7 +251,7 @@ validate(order) {
 | `value` | obligatorio | El objeto a validar; dentro del bloque es `value` |
 | `block` | obligatorio | Los `check(condición) { mensaje }` |
 
-La excepción es una `PlatformException` con `code = "VALIDATION_FAILED"`, `kind = VALIDATION`, todos los mensajes en `messages` y `details = {"target": <nombre de la clase>}`.
+La excepción es una `PlatformException` con `code = "VALIDATION_FAILED"`, `kind = VALIDATION`, todos los mensajes en `messages`.
 
 Límites: se evalúan todas las condiciones, así que una no puede dar por hecho que la anterior pasó. No usa anotaciones ni reflexión sobre los campos. Dentro de una saga, valida antes del primer `step`: si falla, no hay nada que deshacer.
 
