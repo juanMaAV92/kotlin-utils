@@ -53,4 +53,14 @@ class PlatformExceptionTest {
         assertEquals(ErrorKind.FORBIDDEN, ForbiddenException().kind)
         assertEquals(ErrorKind.UNAUTHORIZED, UnauthorizedException().kind)
     }
+
+    @Test
+    fun `the payload has details only when there is something in them`() {
+        val bare = PlatformException("USER_NOT_FOUND", "missing", ErrorKind.NOT_FOUND)
+        assertEquals(ErrorResponse("USER_NOT_FOUND", listOf("missing"), details = null), bare.toErrorResponse())
+
+        val detailed = HttpException("BILLING_DOWN", listOf("down"), 503, details = mapOf("order_id" to "1"))
+        assertEquals(mapOf<String, Any>("order_id" to "1"), detailed.toErrorResponse().details)
+        assertEquals(503, detailed.toHttpErrorResponse().httpStatus)
+    }
 }

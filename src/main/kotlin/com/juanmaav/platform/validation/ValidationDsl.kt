@@ -37,7 +37,6 @@ public fun <T> validate(
             code = "VALIDATION_FAILED",
             messages = errors,
             kind = ErrorKind.VALIDATION,
-            details = mapOf("target" to (value?.let { it::class.simpleName } ?: "null")),
         )
     }
 }

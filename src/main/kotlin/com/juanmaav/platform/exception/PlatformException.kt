@@ -1,7 +1,5 @@
 package com.juanmaav.platform.exception
 
-import java.time.Instant
-
 /**
  * Base exception with a stable error [code], one or more [messages], a domain [kind]
  * and free-form [details]. Pass [cause] when wrapping another exception to preserve
@@ -11,7 +9,6 @@ public open class PlatformException(
     public val code: String,
     public val messages: List<String>,
     public val kind: ErrorKind = ErrorKind.INTERNAL,
-    public val timestamp: Instant = Instant.now(),
     public val details: Map<String, Any> = emptyMap(),
     cause: Throwable? = null,
 ) : RuntimeException(messages.joinToString("; "), cause) {
@@ -26,8 +23,7 @@ public open class PlatformException(
         ErrorResponse(
             code = code,
             messages = messages,
-            timestamp = timestamp.toString(),
-            details = details,
+            details = details.ifEmpty { null },
         )
 }
 
@@ -55,9 +51,8 @@ public open class HttpException(
         HttpErrorResponse(
             code = code,
             messages = messages,
-            timestamp = timestamp.toString(),
             httpStatus = httpStatus,
-            details = details,
+            details = details.ifEmpty { null },
         )
 }
 

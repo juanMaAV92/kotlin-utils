@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+El error tiene el mismo formato que en [go-utils](https://github.com/juanMaAV92/go-utils): `code`, `messages` y, solo si hay algo, `details`.
+
+### Rompe compatibilidad
+- `ErrorResponse` y `HttpErrorResponse` ya no tienen `timestamp`, y `details` es `null` cuando está vacío. La hora está en el log y en la traza.
+- `PlatformException` ya no tiene `timestamp`: era su cuarto parámetro.
+- La excepción de `validate` ya no lleva `details.target`, el nombre de una clase interna.
+
 ## 0.3.1
 
 ### Nuevo
